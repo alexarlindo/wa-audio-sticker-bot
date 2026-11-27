@@ -1,0 +1,9 @@
+node_modules/
+
+# Sessão do WhatsApp: dá acesso total à conta. Nunca publicar.
+auth/
+auth_*/
+
+qr.png
+*.log
+.env

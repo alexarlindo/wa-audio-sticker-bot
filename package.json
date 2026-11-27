@@ -1,0 +1,35 @@
+{
+  "name": "wa-audio-sticker-bot",
+  "version": "0.1.0",
+  "description": "Bot de WhatsApp que transforma vídeos com a legenda !audio em stickers com som.",
+  "keywords": [
+    "whatsapp",
+    "baileys",
+    "sticker",
+    "sound-sticker",
+    "bot",
+    "ffmpeg"
+  ],
+  "license": "MIT",
+  "author": "alexarlindo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alexarlindo/wa-audio-sticker-bot.git"
+  },
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=22.9"
+  },
+  "scripts": {
+    "postinstall": "node scripts/patch-baileys.js",
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "check": "node scripts/selftest.js"
+  },
+  "dependencies": {
+    "baileys": "7.0.0-rc14",
+    "pino": "^10.4.0",
+    "qrcode": "^1.5.4",
+    "qrcode-terminal": "^0.12.0"
+  }
+}
