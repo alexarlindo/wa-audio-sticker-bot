@@ -10,6 +10,8 @@ const COMMANDS = [audioCommand]
 
 const enqueue = createSerialQueue()
 
+const MAX_AGE_MS = 30 * 60 * 1000
+
 function findCommand(text) {
   const word = text.split(/\s+/, 1)[0].toLowerCase()
   return COMMANDS.find((command) => command.name === word)
@@ -19,6 +21,9 @@ function shouldIgnore(message) {
   if (!message.message) return true
   if (message.key.remoteJid === 'status@broadcast') return true
   if (config.onlyMe && !message.key.fromMe) return true
+  // Pedidos antigos que chegam da fila acumulada enquanto o bot esteve desligado não recebem resposta.
+  const sentAt = Number(message.messageTimestamp || 0) * 1000
+  if (sentAt && Date.now() - sentAt > MAX_AGE_MS) return true
   return false
 }
 

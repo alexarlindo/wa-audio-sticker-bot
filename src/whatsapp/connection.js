@@ -33,6 +33,24 @@ export async function connect({ onMessage }) {
 
   sock.ev.on('creds.update', saveCreds)
 
+  // Mensagens acumuladas enquanto o bot esteve desligado: o servidor entrega-as em lotes de 100 e só manda o
+  // lote seguinte quando o pedimos. O Baileys pede apenas o primeiro, e as mensagens novas ficam presas atrás
+  // do resto da fila. Pedimos o próximo lote sempre que chega o anterior.
+  let offlineCount = 0
+  let offlineDone = false
+  const requestBatch = () =>
+    sock.sendNode({ tag: 'ib', attrs: {}, content: [{ tag: 'offline_batch', attrs: { count: '100' } }] }).catch(() => {})
+  for (const tag of ['message', 'receipt', 'notification', 'status', 'call']) {
+    sock.ws.on(`CB:${tag}`, (node) => {
+      if (offlineDone || node.attrs?.offline === undefined) return
+      if (++offlineCount % 100 === 0) requestBatch()
+    })
+  }
+  sock.ws.on('CB:ib,,offline', () => {
+    offlineDone = true
+    log.info(`Fila de mensagens pendentes esvaziada (${offlineCount}).`)
+  })
+
   sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
     if (qr) await showQrCode(qr)
 
@@ -52,8 +70,13 @@ export async function connect({ onMessage }) {
     }
   })
 
-  sock.ev.on('messages.upsert', ({ messages }) => {
-    for (const message of messages) onMessage(sock, message)
+  sock.ev.on('messages.upsert', ({ messages, type }) => {
+    for (const message of messages) {
+      if (process.env.DEBUG_MESSAGES === '1' && message.key.remoteJid !== 'status@broadcast') {
+        log.info(`[debug] upsert type=${type} jid=${message.key.remoteJid} fromMe=${message.key.fromMe} stub=${message.messageStubType ?? '-'} keys=${Object.keys(message.message || {}).join(',') || '(vazio)'}`)
+      }
+      onMessage(sock, message)
+    }
   })
 
   return sock
